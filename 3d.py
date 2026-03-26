@@ -2,49 +2,49 @@ import math
 import pygame
 
 # ============================================================
-# USTAWIENIA OKNA
+# WINDOW SETTINGS
 # ============================================================
 
 WIDTH, HEIGHT = 1000, 700
 FPS = 60
 
 BG_COLOR = (18, 18, 24)
-AXIS_X_COLOR = (220, 70, 70) #red
-AXIS_Y_COLOR = (70, 220, 70) #green
-AXIS_Z_COLOR = (70, 120, 255) #blue
+AXIS_X_COLOR = (220, 70, 70)  # red
+AXIS_Y_COLOR = (70, 220, 70)  # green
+AXIS_Z_COLOR = (70, 120, 255)  # blue
 CUBE_COLOR = (240, 240, 240)
 TEXT_COLOR = (220, 220, 220)
 
-# Pole widzenia kamery w stopniach.
-# Im większe FOV, tym "szerszy obiektyw".
+# Camera field of view in degrees.
+# The larger the FOV, the "wider" the lens.
 FOV = 70
 
-# Minimalna odległość od kamery, przy której jeszcze rysujemy punkt.
-# To chroni przed dzieleniem przez bardzo małe liczby.
+# Minimum distance from the camera at which a point is still rendered.
+# This prevents division by very small numbers.
 NEAR_PLANE = 0.1
 
 
 # ============================================================
-# PROSTE NARZĘDZIA DO WEKTORÓW 3D
+# SIMPLE 3D VECTOR UTILITIES
 # ============================================================
 
 def vec_add(a, b):
-    """Dodawanie dwóch wektorów 3D."""
+    """Add two 3D vectors."""
     return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
 
 def vec_sub(a, b):
-    """Odejmowanie dwóch wektorów 3D."""
+    """Subtract two 3D vectors."""
     return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 
 def vec_dot(a, b):
-    """Iloczyn skalarny."""
+    """Dot product."""
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
 def vec_cross(a, b):
-    """Iloczyn wektorowy."""
+    """Cross product."""
     return (
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -53,12 +53,12 @@ def vec_cross(a, b):
 
 
 def vec_length(v):
-    """Długość wektora."""
+    """Vector length."""
     return math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2)
 
 
 def vec_normalize(v):
-    """Normalizacja wektora do długości 1."""
+    """Normalize a vector to length 1."""
     length = vec_length(v)
     if length == 0:
         return (0, 0, 0)
@@ -66,13 +66,13 @@ def vec_normalize(v):
 
 
 # ============================================================
-# OBROTY PUNKTU WOKÓŁ OSI X I Y
+# POINT ROTATIONS AROUND THE X, Y, AND Z AXES
 # ============================================================
 
 def rotate_x(point, angle):
     """
-    Obrót punktu wokół osi X.
-    Oś X pozostaje bez zmian, obracają się Y i Z.
+    Rotate a point around the X axis.
+    The X axis remains unchanged; Y and Z are rotated.
     """
     x, y, z = point
     c = math.cos(angle)
@@ -82,8 +82,8 @@ def rotate_x(point, angle):
 
 def rotate_y(point, angle):
     """
-    Obrót punktu wokół osi Y.
-    Oś Y pozostaje bez zmian, obracają się X i Z.
+    Rotate a point around the Y axis.
+    The Y axis remains unchanged; X and Z are rotated.
     """
     x, y, z = point
     c = math.cos(angle)
@@ -92,8 +92,8 @@ def rotate_y(point, angle):
 
 def rotate_z(point, angle):
     """
-    Obrót punktu wokół osi Z.
-    Oś Z pozostaje bez zmian, obracają się X i Y.
+    Rotate a point around the Z axis.
+    The Z axis remains unchanged; X and Y are rotated.
     """
     x, y, z = point
     c = math.cos(angle)
@@ -102,15 +102,15 @@ def rotate_z(point, angle):
 
 
 # ============================================================
-# KAMERA ORBITUJĄCA WOKÓŁ ŚRODKA SCENY
+# CAMERA ORBITING AROUND THE CENTER OF THE SCENE
 # ============================================================
 
 class OrbitCamera:
     """
-    Kamera orbitująca:
-    - ma punkt target, na który patrzy,
-    - ma odległość od targetu,
-    - ma yaw i pitch, czyli obrót wokół sceny.
+    Orbit camera:
+    - has a target point it looks at,
+    - has a distance from the target,
+    - has yaw and pitch, which define rotation around the scene.
     """
 
     def __init__(self, target=(0, 0, 0), distance=8.0, yaw=0.8, pitch=0.5):
@@ -121,8 +121,8 @@ class OrbitCamera:
 
     def get_position(self):
         """
-        Zamieniamy współrzędne sferyczne (distance, yaw, pitch)
-        na pozycję kamery w przestrzeni 3D.
+        Convert spherical coordinates (distance, yaw, pitch)
+        into a camera position in 3D space.
         """
         x = self.target[0] + self.distance * math.cos(self.pitch) * math.cos(self.yaw)
         y = self.target[1] + self.distance * math.cos(self.pitch) * math.sin(self.yaw)
@@ -131,16 +131,16 @@ class OrbitCamera:
 
     def get_basis(self):
         """
-        Zwraca trzy osie kamery:
-        - forward: gdzie kamera patrzy
-        - right: co jest po prawej
-        - up: co jest do góry
+        Returns the three camera axes:
+        - forward: where the camera is looking
+        - right: what is to the right
+        - up: what is upward
 
-        To jest kluczowe, bo dzięki temu potrafimy zamienić
-        punkt świata na punkt w układzie kamery.
+        This is crucial because it lets us convert
+        a world-space point into camera-space coordinates.
         """
         camera_pos = self.get_position()
-        world_up = (0, 0, 1) #docelowo zmienic na (0, 0, 1) czyli ze w gore idzie os z bo teraz idzie y
+        world_up = (0, 0, 1)  # target setup: Z axis points upward
 
         forward = vec_normalize(vec_sub(self.target, camera_pos))
         right = vec_normalize(vec_cross(forward, world_up))
@@ -150,41 +150,41 @@ class OrbitCamera:
 
 
 # ============================================================
-# RZUTOWANIE 3D -> 2D
+# 3D -> 2D PROJECTION
 # ============================================================
 
 def project_point(point, camera):
     """
-    Zamienia punkt 3D na punkt 2D na ekranie.
+    Convert a 3D point into a 2D point on the screen.
 
-    Kroki:
-    1. Bierzemy punkt świata.
-    2. Przechodzimy do układu kamery.
-    3. Wykonujemy rzut perspektywiczny.
-    4. Zamieniamy wynik na piksele ekranu.
+    Steps:
+    1. Take the world-space point.
+    2. Transform it into camera space.
+    3. Apply perspective projection.
+    4. Convert the result into screen pixels.
     """
     camera_pos, forward, right, up = camera.get_basis()
 
-    # Wektor od kamery do punktu.
+    # Vector from the camera to the point.
     rel = vec_sub(point, camera_pos)
 
-    # Współrzędne punktu w układzie kamery:
-    # - x_cam: jak bardzo punkt jest w prawo/lewo względem kamery
-    # - y_cam: jak bardzo w górę/dół
-    # - z_cam: jak bardzo przed kamerą
+    # Point coordinates in camera space:
+    # - x_cam: how far the point is to the right/left relative to the camera
+    # - y_cam: how far up/down it is
+    # - z_cam: how far in front of the camera it is
     x_cam = vec_dot(rel, right)
     y_cam = vec_dot(rel, up)
     z_cam = vec_dot(rel, forward)
 
-    # Jeśli punkt jest za kamerą albo zbyt blisko, nie rysujemy go.
+    # If the point is behind the camera or too close, do not render it.
     if z_cam <= NEAR_PLANE:
         return None
 
-    # Skala perspektywy.
-    # Im większe z_cam, tym punkt dalej i tym mniejszy jego rzut.
+    # Perspective scale.
+    # The larger z_cam is, the farther the point is and the smaller its projection becomes.
     f = 1 / math.tan(math.radians(FOV) / 2)
 
-    # Używamy wysokości ekranu jako podstawy skali.
+    # Use the screen height as the base scale.
     scale = (HEIGHT / 2) * f
 
     screen_x = WIDTH / 2 + (x_cam / z_cam) * scale
@@ -194,11 +194,11 @@ def project_point(point, camera):
 
 
 # ============================================================
-# GEOMETRIA SZEŚCIANU
+# CUBE GEOMETRY
 # ============================================================
 
-# Wierzchołki sześcianu o środku w (0, 0, 0)
-# i rozmiarze 2x2x2.
+# Vertices of a cube centered at (0, 0, 0)
+# with a size of 2x2x2.
 cube_vertices = [
     (-1, -1, -1),
     ( 1, -1, -1),
@@ -210,7 +210,7 @@ cube_vertices = [
     (-1,  1,  1),
 ]
 
-# Krawędzie sześcianu: pary indeksów wierzchołków.
+# Cube edges: pairs of vertex indices.
 cube_edges = [
     (0, 1), (1, 2), (2, 3), (3, 0),
     (4, 5), (5, 6), (6, 7), (7, 4),
@@ -219,13 +219,13 @@ cube_edges = [
 
 
 # ============================================================
-# FUNKCJE POMOCNICZE DO RYSOWANIA
+# HELPER DRAWING FUNCTIONS
 # ============================================================
 
 def transform_cube(vertices, rot_x, rot_y, rot_z, position, axis):
     """
-    Obracamy sześcian wokół własnego środka, a potem przesuwamy go
-    w określone miejsce sceny.
+    Rotate the cube around its own center and then move it
+    to a chosen position in the scene.
     """
     transformed = []
 
@@ -262,8 +262,8 @@ def transform_cube(vertices, rot_x, rot_y, rot_z, position, axis):
 
 def transform_cube(current_points_positions, cube_position, axis_of_rotation, angle):
     """
-    Obliczamy współrzędne sześcianu po obrocie wokół jednej z osi (X/Y/Z) o zadany kąt.
-    Najpierw przesuwamy punkt do układu, w którym środek sześcianu jest w (0, 0, 0), potem obracamy, a na końcu przesuwamy z powrotem do docelowej pozycji w świecie.
+    Compute the cube coordinates after rotating around one of the axes (X/Y/Z) by a given angle.
+    First move the point into a coordinate system where the cube center is at (0, 0, 0), then rotate it, and finally move it back to its target position in world space.
     """
     transformed = []
 
@@ -289,9 +289,9 @@ def transform_cube(current_points_positions, cube_position, axis_of_rotation, an
 
 def draw_line_3d(screen, camera, p1, p2, color, width=2):
     """
-    Rysuje odcinek 3D jako linię 2D.
-    Jeśli któryś punkt nie daje się poprawnie zrzutować,
-    linia nie jest rysowana.
+    Draw a 3D segment as a 2D line.
+    If either point cannot be projected correctly,
+    the line is not drawn.
     """
     pp1 = project_point(p1, camera)
     pp2 = project_point(p2, camera)
@@ -304,10 +304,10 @@ def draw_line_3d(screen, camera, p1, p2, color, width=2):
 
 def draw_axes(screen, camera, axis_length=4, origin=(0.0, 0.0, 0.0)):
     """
-    Rysuje osie układu współrzędnych:
-    - X na czerwono
-    - Y na zielono
-    - Z na niebiesko
+    Draw the coordinate axes:
+    - X in red
+    - Y in green
+    - Z in blue
     """
     
     x_axis = (origin[0] + axis_length, origin[1], origin[2])
@@ -321,7 +321,7 @@ def draw_axes(screen, camera, axis_length=4, origin=(0.0, 0.0, 0.0)):
 
 def draw_cube(screen, camera, vertices, edges, color):
     """
-    Rysuje sześcian w trybie wireframe, czyli jako zestaw krawędzi.
+    Draw the cube in wireframe mode, as a set of edges.
     """
     projected = [project_point(v, camera) for v in vertices]
 
@@ -338,8 +338,8 @@ def draw_cube(screen, camera, vertices, edges, color):
 
 def draw_text(screen, font, lines):
     """
-    Wyświetla kilka linii tekstu w lewym górnym rogu.
-    Jeśli moduł font nie działa, po prostu nic nie rysujemy.
+    Display several lines of text in the top-left corner.
+    If the font module is unavailable, nothing is drawn.
     """
     if font is None:
         return
@@ -352,19 +352,19 @@ def draw_text(screen, font, lines):
 
 def draw_axes_description(screen, camera, font, axis_length=4.0, text_spacing = 0.1):
     """
-    Rysuje opis osi X/Y/Z obok końców osi.
-    Oś X jest opisana "X", oś Y "Y", a oś Z "Z".
-    Tekst jest rysowany w kolorze odpowiadającym osi.
+    Draw X/Y/Z axis labels near the ends of the axes.
+    The X axis is labeled "X", the Y axis "Y", and the Z axis "Z".
+    The text is drawn in the color corresponding to each axis.
     """
     if font is None:
         return
 
-    # Pozycje opisów osi
+    # Axis label positions
     x_axis_end = (axis_length + text_spacing, 0, 0)
     y_axis_end = (0, axis_length + text_spacing, 0)
     z_axis_end = (0, 0, axis_length + text_spacing)
 
-    # Rysujemy tekst obok końców osi.
+    # Draw text next to the axis endpoints.
     for axis_end, label, color in [(x_axis_end, "X", AXIS_X_COLOR), (y_axis_end, "Y", AXIS_Y_COLOR), (z_axis_end, "Z", AXIS_Z_COLOR)]:
         projected = project_point(axis_end, camera)
         if projected is not None:
@@ -375,17 +375,17 @@ def draw_axes_description(screen, camera, font, axis_length=4.0, text_spacing = 
 
 
 # ============================================================
-# GŁÓWNY PROGRAM
+# MAIN PROGRAM
 # ============================================================
 
 def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
-    pygame.display.set_caption("Prosty renderer 3D - sześcian + kamera orbitująca")
+    pygame.display.set_caption("Simple 3D Renderer - Cube + Orbit Camera")
     clock = pygame.time.Clock()
 
-    # Na niektórych instalacjach pygame moduł font może nie być dostępny.
-    # Wtedy program nadal uruchomi się bez tekstu pomocniczego na ekranie.
+    # On some pygame installations, the font module may be unavailable.
+    # In that case, the program will still run without helper text on screen.
     font = None
     if pygame.font:
         try:
@@ -393,44 +393,44 @@ def main():
         except Exception:
             font = None
 
-    # Kamera patrząca na środek sceny.
+    # Camera looking at the center of the scene.
     camera = OrbitCamera(target=(0, 0, 0), distance=8.0, yaw=0.8, pitch=0.8)
 
-    # Pozycja sześcianu w świecie.
+    # Cube position in world space.
     cube_position = (0.0, 0.0, 0.0)
 
-    # Flaga do obracania kamery myszą.
+    # Flag for rotating the camera with the mouse.
     dragging = False
     last_mouse_pos = (0, 0)
 
-    # Długość osi 
+    # Axis length
     axis_length = 4.0
 
-    # Aktualne pozycje wierzchołków sześcianu, które będziemy modyfikować
-    # podczas obracania go klawiszami.
+    # Current cube vertex positions, which will be modified
+    # while rotating the cube with the keyboard.
     current_points_positions = cube_vertices
 
     running = True
     while running:
-        dt = clock.tick(FPS) / 1000.0  # czas jednej klatki w sekundach
+        dt = clock.tick(FPS) / 1000.0  # frame time in seconds
 
         # ----------------------------------------------------
-        # OBSŁUGA ZDARZEŃ
+        # EVENT HANDLING
         # ----------------------------------------------------
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
-                # Lewy przycisk myszy uruchamia obracanie kamery.
+                # Left mouse button starts camera rotation.
                 if event.button == 1:
                     dragging = True
                     last_mouse_pos = pygame.mouse.get_pos()
 
-                # Kółko myszy do przybliżania / oddalania.
-                elif event.button == 4:  # scroll up
+                # Mouse wheel for zooming in / out.
+                elif event.button == 4:  # zoom in
                     camera.distance = max(2.0, camera.distance - 0.5)
-                elif event.button == 5:  # scroll down
+                elif event.button == 5:  # zoom out
                     camera.distance = min(30.0, camera.distance + 0.5)
 
             elif event.type == pygame.MOUSEBUTTONUP:
@@ -443,22 +443,22 @@ def main():
                 dy = my - last_mouse_pos[1]
                 last_mouse_pos = (mx, my)
 
-                # Zmiana yaw i pitch kamery.
+                # Update camera yaw and pitch.
+                # yaw changes when moving the mouse left/right, pitch changes when moving it up/down.
                 camera.yaw -= dx * 0.01
                 camera.pitch += dy * 0.01
 
-                # Ograniczamy pitch, żeby kamera nie "wywróciła się"
-                # przy patrzeniu idealnie z góry / z dołu.
+                # Clamp pitch so the camera does not "flip"
+                # when looking straight from above / below.
                 limit = math.radians(89)
                 camera.pitch = max(-limit, min(limit, camera.pitch))
 
         # ----------------------------------------------------
-        # OBSŁUGA KLAWIATURY
+        # KEYBOARD HANDLING
         # ----------------------------------------------------
         keys = pygame.key.get_pressed()
 
-
-        # Strzałki przesuwają sześcian w świecie.
+        # Arrow keys move the cube in world space.
         move_speed = 2.5 * dt
         cp = [0.0, 0.0, 0.0]
 
@@ -484,12 +484,12 @@ def main():
 
         cube_position = (x, y, z)
 
-        # Przesuwamy sześcian o wektor przesunięcia wynikający z klawiszy strzałek i K/M.
+        # Move the cube by the translation vector produced by the arrow keys and K/M.
         current_points_positions = [vec_add(v, cp) for v in current_points_positions]
         
-        # Obracanie sześcianu klawiszami W/S/A/D/Z/X.
-        # Kąty obrotu dla każdej osi są zerowane na początku każdej klatki, więc obrót jest
-        # płynny i zależy od czasu trzymania klawisza.
+        # Rotate the cube with W/S/A/D/Z/X.
+        # Rotation angles for each axis are reset at the start of every frame,
+        # so the rotation stays smooth and depends on how long the key is held.
         angle_rot_y = 0.0
         angle_rot_x = 0.0
         angle_rot_z = 0.0
@@ -514,7 +514,7 @@ def main():
             current_points_positions = transform_cube(current_points_positions, cube_position, 'z', angle_rot_z)
 
         # ----------------------------------------------------
-        # RYSOWANIE
+        # DRAWING
         # ----------------------------------------------------
         screen.fill(BG_COLOR)
 
@@ -524,13 +524,13 @@ def main():
         draw_cube(screen, camera, current_points_positions, cube_edges, CUBE_COLOR)
 
         draw_text(screen, font, [
-            "Mysz LPM + ruch: obracanie kamery",
-            "Kółko myszy: zoom",
-            "W/S: obrót szescianu wokół osi X",
-            "A/D: obrót szescianu wokół osi Y",
-            "Z/X: obrót sześcianu wokół osi Z",
-            "Strzalki: przesuwanie sześcianu w płaszczyźnie XY",
-            "K/M: przesuwanie sześcianu w osi Z",
+            "LMB + mouse move: rotate camera",
+            "Mouse wheel: zoom",
+            "W/S: rotate cube around the X axis",
+            "A/D: rotate cube around the Y axis",
+            "Z/X: rotate cube around the Z axis",
+            "Arrow keys: move cube in the XY plane",
+            "K/M: move cube along the Z axis",
             f"camera distance = {camera.distance:.2f}",
             f"cube position = ({cube_position[0]:.2f}, {cube_position[1]:.2f}, {cube_position[2]:.2f})",
         ])
